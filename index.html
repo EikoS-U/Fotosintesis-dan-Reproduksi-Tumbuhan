@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Jelajah 3D Fotosintesis & Reproduksi Tumbuhan</title>
+  <title>Fotosintesis & Reproduksi Tumbuhan</title>
 
   <!-- Google Fonts: Fredoka (judul/tombol fun) & Nunito (isi ramah baca) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -412,9 +412,10 @@
       mod1: {
         title: 'Modul 1: Fotosintesis (Menangkap Energi)',
         submenus: [
-          { id: '1A', label: '1. Kloroplas & Spektrum Cahaya', icon: '🌿' },
-          { id: '1B', label: '2. Reaksi Terang & Kemiosmosis', icon: '⚡' },
-          { id: '1C', label: '3. Siklus Calvin & Jalur C3/C4/CAM', icon: '🔄' },
+          { id: '1O', label: '1. Overview Fotosintesis', icon: '🗺️' },
+          { id: '1A', label: '2. Kloroplas & Spektrum Cahaya', icon: '🌿' },
+          { id: '1B', label: '3. Reaksi Terang & Kemiosmosis', icon: '⚡' },
+          { id: '1C', label: '4. Siklus Calvin & Jalur C3/C4/CAM', icon: '🔄' },
         ]
       },
       mod2: {
@@ -437,13 +438,14 @@
 
     const APP_STATE = {
       module: 'mod1',
-      submenu: '1A',
+      submenu: '1O',
       isPlaying: true,
       autoRotate: false,
       animSpeed: 1.0,
       showLabels: true,
       clockTime: 0,
 
+      p1O: { focusView: 'coupling', highlightWavelength: 450 },
       p1A: { wavelength: 450, cutaway: true },
       p1B: { pathway: 'noncyclic', electronSpeed: 1.0 },
       p1C: { mode: 'C3', calvinPhase: 'all', camTime: 'night' },
@@ -880,8 +882,237 @@
     }
 
     /* =========================================================================
-       4. 6 SIMULASI 3D PEKAT, ANTI-SILAU & BER-BORDERLINE TEGAS
+       4. SIMULASI 3D PEKAT, ANTI-SILAU & BER-BORDERLINE TEGAS
        ========================================================================= */
+
+    // ---------- 1O. OVERVIEW FOTOSINTESIS (REAKSI TERANG <-> SIKLUS CALVIN & RESPIRASI) ----------
+    function buildScene1O() {
+      clearScene();
+      const focusView = APP_STATE.p1O.focusView;
+      const root = new THREE.Group();
+      mainGroup.add(root);
+      addStudioStage(root, -3.2, 7.2, 0x16a34a);
+
+      if (focusView === 'coupling') {
+        setCameraPreset(13.8, 0.12, 1.18, 0, 0.1, 0);
+
+        // Cangkang Kloroplas Potongan Melintang (Kiri: Zona Reaksi Terang, Kanan: Zona Siklus Calvin)
+        const shellGeo = new THREE.SphereGeometry(4.5, 42, 28, 0, Math.PI * 1.25, 0, Math.PI);
+        shellGeo.scale(1.38, 0.65, 0.85);
+        const shellMesh = new THREE.Mesh(
+          shellGeo,
+          createRichMat(0xd97706, { roughness: 0.65, transparent: true, opacity: 0.36, side: THREE.DoubleSide })
+        );
+        shellMesh.rotation.y = -0.32;
+        addOutline(shellMesh, 0x451a03, 1.025);
+        addEdgeLines(shellMesh, 0xfbbf24, 30, 0.85);
+        root.add(shellMesh);
+
+        // Zona Kiri: Tilakoid (Reaksi Terang - Hijau Klorofil)
+        const thylakoidZone = new THREE.Group();
+        thylakoidZone.position.set(-2.55, -0.35, 0);
+        const discGeo = new THREE.CylinderGeometry(0.85, 0.85, 0.24, 24);
+        const tMat = createRichMat(0x15803d, { roughness: 0.55, emissive: 0x16a34a, emissiveIntensity: 0.18 });
+        for (let i = 0; i < 5; i++) {
+          const d = new THREE.Mesh(discGeo, tMat);
+          d.position.y = i * 0.29;
+          addOutline(d, 0x052e16, 1.04);
+          addEdgeLines(d, 0x86efac, 24, 0.78);
+          thylakoidZone.add(d);
+        }
+        // Cincin Siklus Reaksi Terang
+        const lightRing = new THREE.Mesh(
+          new THREE.TorusGeometry(1.35, 0.14, 14, 42),
+          createRichMat(0x22c55e, { roughness: 0.45, emissive: 0x16a34a, emissiveIntensity: 0.28 })
+        );
+        lightRing.position.set(0, 0.65, 1.05);
+        addOutline(lightRing, 0x052e16, 1.06);
+        thylakoidZone.add(lightRing);
+        root.add(thylakoidZone);
+
+        // Zona Kanan: Stroma (Siklus Calvin - Ungu Violet)
+        const calvinZone = new THREE.Group();
+        calvinZone.position.set(2.55, 0.3, 0);
+        const calvinRing = new THREE.Mesh(
+          new THREE.TorusGeometry(1.35, 0.15, 14, 42),
+          createRichMat(0x7e22ce, { roughness: 0.45, emissive: 0x6b21a8, emissiveIntensity: 0.28 })
+        );
+        calvinRing.position.set(0, 0, 0.95);
+        addOutline(calvinRing, 0x2e1065, 1.06);
+        calvinZone.add(calvinRing);
+        root.add(calvinZone);
+
+        // Pembawa Energi Penghubung di Tengah: ATP / ADP (Atas) & NADPH / NADP+ (Bawah)
+        const atpNode = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.42, 0),
+          createRichMat(0xfacc15, { roughness: 0.4, emissive: 0xeab308, emissiveIntensity: 0.32 })
+        );
+        addOutline(atpNode, 0x422006, 1.12);
+        const adpNode = new THREE.Mesh(
+          new THREE.BoxGeometry(0.55, 0.34, 0.34),
+          createRichMat(0xf97316, { roughness: 0.5 })
+        );
+        addOutline(adpNode, 0x431407, 1.12);
+
+        const nadphNode = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.24, 0.24, 0.68, 14),
+          createRichMat(0xec4899, { roughness: 0.45, emissive: 0xdb2777, emissiveIntensity: 0.28 })
+        );
+        nadphNode.rotation.z = Math.PI / 2;
+        addOutline(nadphNode, 0x500724, 1.12);
+
+        const nadpPlusNode = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.22, 0.22, 0.62, 14),
+          createRichMat(0xf472b6, { roughness: 0.55 })
+        );
+        nadpPlusNode.rotation.z = Math.PI / 2;
+        addOutline(nadpPlusNode, 0x500724, 1.12);
+        root.add(atpNode, adpNode, nadphNode, nadpPlusNode);
+
+        // Masukan & Keluaran: Foton Cahaya, H2O -> O2 (Kiri), CO2 -> Karbohidrat (Kanan)
+        const photons = [];
+        for (let i = 0; i < 5; i++) {
+          const ph = new THREE.Mesh(
+            new THREE.SphereGeometry(0.18, 12, 12),
+            createRichMat(0xfde047, { roughness: 0.35, emissive: 0xeab308, emissiveIntensity: 0.4 })
+          );
+          addOutline(ph, 0x091311, 1.15);
+          ph.userData = { u: i / 5 };
+          root.add(ph);
+          photons.push(ph);
+        }
+
+        const h2oMol = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 14), createRichMat(0x0284c7, { roughness: 0.45 }));
+        addOutline(h2oMol, 0x082f49, 1.12);
+        const o2Mol = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 14), createRichMat(0xdc2626, { roughness: 0.45 }));
+        addOutline(o2Mol, 0x450a0a, 1.12);
+        const co2Mol = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 14), createRichMat(0x64748b, { roughness: 0.5 }));
+        addOutline(co2Mol, 0x0f172a, 1.12);
+        const sugarMol = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.46, 0.46), createRichMat(0x84cc16, { roughness: 0.45 }));
+        addOutline(sugarMol, 0x1a2e05, 1.1);
+        root.add(h2oMol, o2Mol, co2Mol, sugarMol);
+
+        activeLabels = [
+          { text: '☀️ Foton Cahaya', pos: new THREE.Vector3(-4.4, 2.7, 0.8), accent: 'orange' },
+          { text: 'Reaksi Terang (Tilakoid)', pos: new THREE.Vector3(-2.6, 1.85, 1.1), accent: 'green' },
+          { text: 'ATP → ADP + Pᵢ', pos: new THREE.Vector3(0, 1.55, 0.8), accent: 'orange' },
+          { text: 'NADPH → NADP⁺', pos: new THREE.Vector3(0, -0.75, 0.8), accent: 'cyan' },
+          { text: 'Siklus Calvin (Stroma)', pos: new THREE.Vector3(2.6, 1.85, 1.0), accent: 'cyan' },
+          { text: 'H₂O Masuk', pos: new THREE.Vector3(-3.3, -2.55, 0.7), accent: 'cyan' },
+          { text: 'O₂ Dilepas', pos: new THREE.Vector3(-1.8, -2.55, 0.7), accent: 'orange' },
+          { text: 'CO₂ Masuk', pos: new THREE.Vector3(1.8, -2.55, 0.7) },
+          { text: 'Karbohidrat (C₆H₁₂O₆)', pos: new THREE.Vector3(3.35, -2.55, 0.7), accent: 'green' },
+        ];
+
+        currentSceneUpdate = (dt, t) => {
+          setMetricBadge('Overview Fotosintesis • Kopling Tilakoid (Terang) ↔ Stroma (Calvin)');
+          lightRing.rotation.z -= dt * 1.4;
+          calvinRing.rotation.z -= dt * 1.4;
+
+          photons.forEach((p) => {
+            p.userData.u = (p.userData.u + dt * 0.55) % 1;
+            const u = p.userData.u;
+            p.position.lerpVectors(new THREE.Vector3(-5.2, 3.4, 1.2), new THREE.Vector3(-2.7, 0.8, 0.7), u);
+            p.position.y += Math.sin(u * Math.PI * 6) * 0.16;
+          });
+
+          const cyc = (t * 0.45) % 1;
+          atpNode.position.set(-1.1 + cyc * 2.2, 1.25 + Math.sin(cyc * Math.PI) * 0.32, 0.75);
+          adpNode.position.set(1.1 - cyc * 2.2, 0.65 - Math.sin(cyc * Math.PI) * 0.25, 0.75);
+
+          nadphNode.position.set(-1.1 + cyc * 2.2, -0.35 + Math.sin(cyc * Math.PI) * 0.28, 0.75);
+          nadpPlusNode.position.set(1.1 - cyc * 2.2, -0.95 - Math.sin(cyc * Math.PI) * 0.25, 0.75);
+
+          h2oMol.position.set(-3.3, -2.85 + cyc * 1.65, 0.7);
+          o2Mol.position.set(-1.8, -1.2 - cyc * 1.65, 0.7);
+          co2Mol.position.set(1.8, -2.85 + cyc * 1.65, 0.7);
+          sugarMol.position.set(3.3, -1.2 - cyc * 1.65, 0.7);
+        };
+      } else {
+        // Mode Perbandingan 3D: Kloroplas (Anabolisme) vs Mitokondria (Katabolisme / Respirasi Aerob)
+        setCameraPreset(14.2, 0.18, 1.18, 0, 0.15, 0);
+
+        // Kiri: Kloroplas (Anabolisme)
+        const chloroGroup = new THREE.Group();
+        chloroGroup.position.set(-3.2, 0.2, 0);
+        const cShell = new THREE.Mesh(
+          new THREE.SphereGeometry(2.3, 30, 22, 0, Math.PI * 1.3),
+          createRichMat(0x15803d, { roughness: 0.58, transparent: true, opacity: 0.78, side: THREE.DoubleSide })
+        );
+        cShell.scale.set(1.15, 0.75, 0.9);
+        cShell.rotation.y = -0.4;
+        addOutline(cShell, 0x052e16, 1.04);
+        addEdgeLines(cShell, 0x86efac, 28, 0.85);
+        chloroGroup.add(cShell);
+        for (let g = -1; g <= 1; g += 2) {
+          for (let i = 0; i < 4; i++) {
+            const d = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.16, 18), createRichMat(0x22c55e, { roughness: 0.5 }));
+            d.position.set(g * 0.65, -0.4 + i * 0.22, 0.1);
+            addOutline(d, 0x052e16, 1.06);
+            chloroGroup.add(d);
+          }
+        }
+        root.add(chloroGroup);
+
+        // Kanan: Mitokondria (Katabolisme / Respirasi Aerob)
+        const mitoGroup = new THREE.Group();
+        mitoGroup.position.set(3.2, 0.2, 0);
+        const mOuter = new THREE.Mesh(
+          new THREE.SphereGeometry(2.3, 30, 22, 0, Math.PI * 1.3),
+          createRichMat(0xb45309, { roughness: 0.58, transparent: true, opacity: 0.78, side: THREE.DoubleSide })
+        );
+        mOuter.scale.set(1.15, 0.75, 0.9);
+        mOuter.rotation.y = -0.4;
+        addOutline(mOuter, 0x451a03, 1.04);
+        addEdgeLines(mOuter, 0xfde047, 28, 0.85);
+        mitoGroup.add(mOuter);
+
+        // Krista Mitokondria (Lipatan Membran Dalam)
+        const cristaCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-1.3, 0.3, 0.1),
+          new THREE.Vector3(-0.8, -0.5, 0.1),
+          new THREE.Vector3(-0.3, 0.45, 0.1),
+          new THREE.Vector3(0.2, -0.5, 0.1),
+          new THREE.Vector3(0.7, 0.45, 0.1),
+          new THREE.Vector3(1.2, -0.3, 0.1),
+        ]);
+        const cristaMesh = new THREE.Mesh(
+          new THREE.TubeGeometry(cristaCurve, 36, 0.16, 12, false),
+          createRichMat(0xf59e0b, { roughness: 0.5, emissive: 0xd97706, emissiveIntensity: 0.22 })
+        );
+        addOutline(cristaMesh, 0x451a03, 1.08);
+        mitoGroup.add(cristaMesh);
+        root.add(mitoGroup);
+
+        // Pertukaran Siklus Materi di Tengah: Glukosa + O2 (Atas) <-> CO2 + H2O (Bawah)
+        const topCarrier = new THREE.Mesh(
+          new THREE.BoxGeometry(0.95, 0.46, 0.46),
+          createRichMat(0x22c55e, { roughness: 0.45, emissive: 0x16a34a, emissiveIntensity: 0.25 })
+        );
+        addOutline(topCarrier, 0x052e16, 1.1);
+
+        const botCarrier = new THREE.Mesh(
+          new THREE.SphereGeometry(0.36, 16, 16),
+          createRichMat(0x38bdf8, { roughness: 0.45, emissive: 0x0284c7, emissiveIntensity: 0.25 })
+        );
+        addOutline(botCarrier, 0x082f49, 1.1);
+        root.add(topCarrier, botCarrier);
+
+        activeLabels = [
+          { text: 'Kloroplas (Anabolisme: Menyimpan Energi)', pos: new THREE.Vector3(-3.2, 2.25, 0), accent: 'green' },
+          { text: 'Mitokondria (Katabolisme: Melepas ATP)', pos: new THREE.Vector3(3.2, 2.25, 0), accent: 'orange' },
+          { text: 'C₆H₁₂O₆ + O₂ →', pos: new THREE.Vector3(0, 1.55, 0.5), accent: 'green' },
+          { text: '← CO₂ + H₂O', pos: new THREE.Vector3(0, -1.25, 0.5), accent: 'cyan' },
+        ];
+
+        currentSceneUpdate = (dt, t) => {
+          setMetricBadge('Siklus Ekosistem • Fotosintesis (Anabolisme) ↔ Respirasi Aerob (Katabolisme)');
+          const u = (t * 0.4) % 1;
+          topCarrier.position.set(-1.35 + u * 2.7, 1.15 + Math.sin(u * Math.PI) * 0.45, 0.4);
+          botCarrier.position.set(1.35 - u * 2.7, -0.85 - Math.sin(u * Math.PI) * 0.45, 0.4);
+        };
+      }
+    }
 
     // ---------- 1A. KLOROPLAS & SPEKTRUM CAHAYA ----------
     function buildScene1A() {
@@ -2418,7 +2649,26 @@
       const box = document.getElementById('contextual-controls');
       const sub = APP_STATE.submenu;
 
-      if (sub === '1A') {
+      if (sub === '1O') {
+        const fv = APP_STATE.p1O.focusView;
+        box.innerHTML = `
+          <div class="bg-amberlight/70 border border-amber-200 rounded-xl p-2.5 space-y-2">
+            <div class="text-xs font-bold text-bark">Mode Visualisasi 3D Overview</div>
+            <div class="flex flex-col gap-1.5">
+              <button onclick="set1OFocus('coupling')" class="btn-fun text-left px-2.5 py-2 rounded-xl text-xs font-semibold border ${fv === 'coupling' ? 'bg-tangerine text-white border-burnt shadow-sm' : 'bg-white text-bark border-amber-300 hover:bg-peach'}">
+                ⚡ Reaksi Terang ↔ Siklus Calvin
+              </button>
+              <button onclick="set1OFocus('respiration')" class="btn-fun text-left px-2.5 py-2 rounded-xl text-xs font-semibold border ${fv === 'respiration' ? 'bg-botanic text-white border-green-800 shadow-sm' : 'bg-white text-bark border-amber-300 hover:bg-mint'}">
+                🔄 Fotosintesis vs Respirasi Aerob
+              </button>
+            </div>
+          </div>
+          <div class="bg-mint/70 border border-green-300 rounded-xl p-2.5 text-[11px] space-y-1 text-bark">
+            <div class="font-display font-bold text-botanic">📌 Panduan Eksplorasi</div>
+            <p>Lihat panel <strong>Penjelasan Konsep</strong> di sebelah kanan untuk mengamati grafik <strong>Spektrum Serapan &amp; Aksi</strong>, diagram alur energi, serta tabel perbandingan lengkap dengan respirasi aerob.</p>
+          </div>
+        `;
+      } else if (sub === '1A') {
         const nm = APP_STATE.p1A.wavelength;
         const absPct = Math.round(chlorophyllAbsorption(nm) * 100);
         const col = wavelengthToHex(nm);
@@ -2626,7 +2876,227 @@
       const tag = document.getElementById('concept-tag');
       const sub = APP_STATE.submenu;
 
-      if (sub === '1A') {
+      if (sub === '1O') {
+        tag.textContent = 'Ringkasan Utama';
+        panel.innerHTML = `
+          <h3 class="font-display text-sm font-bold text-burnt">Overview Fotosintesis &amp; Energi Cahaya</h3>
+          <p class="text-[11.5px]"><strong>Poin Kunci:</strong> Reaksi bergantung cahaya di dalam <em>tilakoid</em> menangkap energi surya menjadi <strong>ATP</strong> dan <strong>NADPH</strong>, yang kemudian menggerakkan reaksi fiksasi karbon (<em>Siklus Calvin</em>) di dalam <em>stroma</em>.</p>
+
+          <!-- 1. REPRESENTASI GAMBAR GRAFIK SERAPAN GELOMBANG CAHAYA & SPEKTRUM AKSI -->
+          <div class="bg-amberlight/65 border border-amber-300 rounded-xl p-2.5 space-y-2">
+            <div class="font-display text-xs font-bold text-bark">1. Grafik Spektrum Serapan &amp; Aksi Fotosintesis</div>
+            <svg viewBox="0 0 320 265" class="w-full h-auto rounded-lg bg-[#FDFBF2] border border-amber-300 shadow-inner">
+              <defs>
+                <linearGradient id="visSpec" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#6D28D9"/>
+                  <stop offset="22%" stop-color="#2563EB"/>
+                  <stop offset="36%" stop-color="#16A34A"/>
+                  <stop offset="52%" stop-color="#EAB308"/>
+                  <stop offset="68%" stop-color="#F97316"/>
+                  <stop offset="100%" stop-color="#DC2626"/>
+                </linearGradient>
+              </defs>
+              <!-- Bar Spektrum Cahaya Tampak -->
+              <rect x="44" y="8" width="256" height="14" rx="3" fill="url(#visSpec)" stroke="#44403C" stroke-width="0.8"/>
+              <!-- Panel (a) Absorption Spectra -->
+              <rect x="44" y="26" width="256" height="92" fill="#FFFFFF" stroke="#78716C" stroke-width="1"/>
+              <line x1="120" y1="26" x2="120" y2="118" stroke="#E7E5E4" stroke-width="1"/>
+              <line x1="196" y1="26" x2="196" y2="118" stroke="#E7E5E4" stroke-width="1"/>
+              <line x1="272" y1="26" x2="272" y2="118" stroke="#E7E5E4" stroke-width="1"/>
+              <!-- Kurva Chlorophyll b (Hijau Cerah) -->
+              <path d="M 44 113 Q 75 106, 92 75 Q 104 33, 112 34 Q 120 35, 126 88 Q 134 114, 165 113 Q 185 113, 195 106 Q 204 114, 216 111 Q 228 92, 236 93 Q 245 94, 255 114 L 270 116" fill="none" stroke="#16A34A" stroke-width="2.4" stroke-linecap="round"/>
+              <!-- Kurva Chlorophyll a (Hijau Tua) -->
+              <path d="M 44 86 Q 53 74, 58 80 Q 64 84, 72 60 Q 79 44, 85 60 Q 94 108, 114 111 Q 160 113, 215 109 Q 242 108, 254 78 Q 262 60, 269 78 Q 277 112, 294 115" fill="none" stroke="#065F46" stroke-width="2.4" stroke-linecap="round"/>
+              <!-- Label Panel (a) -->
+              <text x="132" y="45" font-size="9.5" font-weight="700" fill="#15803D">Klorofil b</text>
+              <line x1="115" y1="42" x2="129" y2="42" stroke="#15803D" stroke-width="1"/>
+              <text x="195" y="75" font-size="9.5" font-weight="700" fill="#065F46">Klorofil a</text>
+              <line x1="244" y1="72" x2="255" y2="72" stroke="#065F46" stroke-width="1"/>
+              <text x="38" y="34" font-size="8" text-anchor="end" fill="#292524">100</text>
+              <text x="38" y="75" font-size="8" text-anchor="end" fill="#292524">50</text>
+              <text x="38" y="118" font-size="8" text-anchor="end" fill="#292524">0</text>
+              <text x="13" y="74" font-size="8.5" font-weight="700" fill="#292524" transform="rotate(-90 13 74)" text-anchor="middle">Serapan (%)</text>
+              <text x="44" y="129" font-size="8" text-anchor="middle" fill="#292524">400</text>
+              <text x="120" y="129" font-size="8" text-anchor="middle" fill="#292524">500</text>
+              <text x="196" y="129" font-size="8" text-anchor="middle" fill="#292524">600</text>
+              <text x="272" y="129" font-size="8" text-anchor="middle" fill="#292524">700 nm</text>
+
+              <!-- Panel (b) Action Spectrum -->
+              <rect x="44" y="144" width="256" height="92" fill="#FFFFFF" stroke="#78716C" stroke-width="1"/>
+              <line x1="120" y1="144" x2="120" y2="236" stroke="#E7E5E4" stroke-width="1"/>
+              <line x1="196" y1="144" x2="196" y2="236" stroke="#E7E5E4" stroke-width="1"/>
+              <line x1="272" y1="144" x2="272" y2="236" stroke="#E7E5E4" stroke-width="1"/>
+              <!-- Kurva Spektrum Aksi (Oranye) -->
+              <path d="M 44 195 Q 64 176, 78 154 Q 87 148, 95 154 Q 103 149, 110 158 Q 124 194, 152 204 Q 186 210, 212 184 Q 225 164, 236 163 Q 248 161, 256 152 Q 264 148, 270 166 Q 280 222, 296 229" fill="none" stroke="#EA580C" stroke-width="2.6" stroke-linecap="round"/>
+              <text x="172" y="176" font-size="9.5" font-weight="700" fill="#C2410C" text-anchor="middle">Spektrum Aksi Fotosintesis</text>
+              <text x="38" y="152" font-size="8" text-anchor="end" fill="#292524">100</text>
+              <text x="38" y="193" font-size="8" text-anchor="end" fill="#292524">50</text>
+              <text x="38" y="236" font-size="8" text-anchor="end" fill="#292524">0</text>
+              <text x="13" y="190" font-size="8.5" font-weight="700" fill="#292524" transform="rotate(-90 13 190)" text-anchor="middle">Laju Relatif</text>
+              <text x="44" y="248" font-size="8" text-anchor="middle" fill="#292524">400</text>
+              <text x="120" y="248" font-size="8" text-anchor="middle" fill="#292524">500</text>
+              <text x="196" y="248" font-size="8" text-anchor="middle" fill="#292524">600</text>
+              <text x="272" y="248" font-size="8" text-anchor="middle" fill="#292524">700 nm</text>
+              <text x="172" y="260" font-size="8.5" font-weight="700" text-anchor="middle" fill="#44403C">Panjang Gelombang Cahaya (nm)</text>
+            </svg>
+            <ul class="list-disc pl-4 space-y-1 text-[11px]">
+              <li><strong>(a) Spektrum Serapan:</strong> Klorofil <em>a</em> dan <em>b</em> menyerap cahaya paling kuat pada spektrum <strong>biru (422–492 nm)</strong> dan <strong>merah (647–760 nm)</strong>, serta sangat sedikit menyerap cahaya hijau.</li>
+              <li><strong>(b) Spektrum Aksi:</strong> Menunjukkan efektivitas berbagai panjang gelombang dalam menggerakkan laju fotosintesis. Puncaknya sejajar dengan serapan klorofil <em>a/b</em>, sementara pigmen aksesori (karotenoid) membantu memperluas serapan di area biru-hijau.</li>
+            </ul>
+          </div>
+
+          <!-- 2. REPRESENTASI GAMBAR PERBANDINGAN REAKSI TERANG VS SIKLUS CALVIN -->
+          <div class="bg-mint/65 border border-green-400 rounded-xl p-2.5 space-y-2">
+            <div class="font-display text-xs font-bold text-botanic">2. Perbandingan Reaksi Terang vs Siklus Calvin</div>
+            <svg viewBox="0 0 320 182" class="w-full h-auto rounded-lg bg-white border border-green-300 shadow-inner">
+              <!-- Latar Kiri (Reaksi Terang - Tilakoid) & Kanan (Siklus Calvin - Stroma) -->
+              <rect x="8" y="8" width="148" height="142" rx="8" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.2"/>
+              <rect x="164" y="8" width="148" height="142" rx="8" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.2"/>
+              <text x="82" y="23" font-size="9.5" font-weight="800" fill="#14532D" text-anchor="middle">Reaksi Terang</text>
+              <text x="82" y="34" font-size="8" font-weight="600" fill="#166534" text-anchor="middle">(di Membran Tilakoid)</text>
+              <text x="238" y="23" font-size="9.5" font-weight="800" fill="#4C1D95" text-anchor="middle">Siklus Calvin</text>
+              <text x="238" y="34" font-size="8" font-weight="600" fill="#5B21B6" text-anchor="middle">(di Cairan Stroma)</text>
+
+              <!-- Gelombang Cahaya Masuk -->
+              <path d="M 14 44 L 24 52 L 20 56 L 34 66" fill="none" stroke="#EAB308" stroke-width="2.5" stroke-linecap="round"/>
+              <polygon points="37,69 30,67 35,62" fill="#CA8A04"/>
+              <text x="28" y="42" font-size="8" font-weight="700" fill="#B45309">Cahaya</text>
+
+              <!-- Roda Reaksi Terang -->
+              <circle cx="72" cy="86" r="27" fill="#86EFAC" stroke="#15803D" stroke-width="2.2"/>
+              <text x="72" y="83" font-size="8.5" font-weight="800" fill="#052E16" text-anchor="middle">Reaksi</text>
+              <text x="72" y="94" font-size="8.5" font-weight="800" fill="#052E16" text-anchor="middle">Terang</text>
+
+              <!-- Roda Siklus Calvin -->
+              <circle cx="248" cy="86" r="27" fill="#C4B5FD" stroke="#6D28D9" stroke-width="2.2"/>
+              <text x="248" y="83" font-size="8.5" font-weight="800" fill="#2E1065" text-anchor="middle">Siklus</text>
+              <text x="248" y="94" font-size="8.5" font-weight="800" fill="#2E1065" text-anchor="middle">Calvin</text>
+
+              <!-- Jembatan ATP / ADP -->
+              <rect x="141" y="47" width="38" height="16" rx="4" fill="#FDE047" stroke="#CA8A04" stroke-width="1.2"/>
+              <text x="160" y="58" font-size="8.5" font-weight="800" fill="#422006" text-anchor="middle">ATP</text>
+              <path d="M 98 67 Q 120 53, 139 54" fill="none" stroke="#EA580C" stroke-width="1.8"/>
+              <path d="M 181 54 Q 202 54, 222 67" fill="none" stroke="#EA580C" stroke-width="1.8"/>
+              <polygon points="224,69 217,67 221,62" fill="#EA580C"/>
+
+              <rect x="141" y="69" width="38" height="15" rx="4" fill="#FDBA74" stroke="#C2410C" stroke-width="1.1"/>
+              <text x="160" y="79.5" font-size="8" font-weight="800" fill="#431407" text-anchor="middle">ADP + Pᵢ</text>
+              <path d="M 220 77 L 181 77" fill="none" stroke="#EA580C" stroke-width="1.5"/>
+              <path d="M 139 77 L 101 77" fill="none" stroke="#EA580C" stroke-width="1.5"/>
+              <polygon points="99,77 105,74 105,80" fill="#EA580C"/>
+
+              <!-- Jembatan NADPH / NADP+ -->
+              <rect x="137" y="95" width="46" height="16" rx="4" fill="#F472B6" stroke="#BE185D" stroke-width="1.2"/>
+              <text x="160" y="106" font-size="8.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">NADPH</text>
+              <path d="M 101 102 L 135 102" fill="none" stroke="#DB2777" stroke-width="1.8"/>
+              <path d="M 185 102 L 220 102" fill="none" stroke="#DB2777" stroke-width="1.8"/>
+              <polygon points="222,102 216,99 216,105" fill="#DB2777"/>
+
+              <rect x="137" y="117" width="46" height="15" rx="4" fill="#FBCFE8" stroke="#BE185D" stroke-width="1.1"/>
+              <text x="160" y="127.5" font-size="8" font-weight="800" fill="#831843" text-anchor="middle">NADP⁺</text>
+              <path d="M 222 111 Q 202 125, 185 124" fill="none" stroke="#DB2777" stroke-width="1.5"/>
+              <path d="M 135 124 Q 118 125, 98 111" fill="none" stroke="#DB2777" stroke-width="1.5"/>
+              <polygon points="96,109 103,111 99,116" fill="#DB2777"/>
+
+              <!-- Input/Output Bawah -->
+              <circle cx="52" cy="164" r="13" fill="#38BDF8" stroke="#0369A1" stroke-width="1.2"/>
+              <text x="52" y="167" font-size="8" font-weight="800" fill="#FFFFFF" text-anchor="middle">H₂O</text>
+              <line x1="52" y1="150" x2="52" y2="115" stroke="#0284C7" stroke-width="2"/>
+              <polygon points="52,112 49,118 55,118" fill="#0284C7"/>
+
+              <circle cx="92" cy="164" r="13" fill="#EF4444" stroke="#991B1B" stroke-width="1.2"/>
+              <text x="92" y="167" font-size="8" font-weight="800" fill="#FFFFFF" text-anchor="middle">O₂</text>
+              <line x1="92" y1="114" x2="92" y2="148" stroke="#DC2626" stroke-width="2"/>
+              <polygon points="92,151 89,145 95,145" fill="#DC2626"/>
+
+              <circle cx="222" cy="164" r="13" fill="#94A3B8" stroke="#334155" stroke-width="1.2"/>
+              <text x="222" y="167" font-size="8" font-weight="800" fill="#FFFFFF" text-anchor="middle">CO₂</text>
+              <line x1="222" y1="150" x2="222" y2="115" stroke="#475569" stroke-width="2"/>
+              <polygon points="222,112 219,118 225,118" fill="#475569"/>
+
+              <rect x="244" y="152" width="66" height="22" rx="5" fill="#BEF264" stroke="#4D7C0F" stroke-width="1.2"/>
+              <text x="277" y="166" font-size="8" font-weight="800" fill="#1A2E05" text-anchor="middle">Karbohidrat</text>
+              <line x1="272" y1="114" x2="272" y2="149" stroke="#65A30D" stroke-width="2"/>
+              <polygon points="272,152 269,146 275,146" fill="#65A30D"/>
+            </svg>
+          </div>
+
+          <!-- 3. PERBANDINGAN FOTOSINTESIS VS RESPIRASI AEROBIK (TABEL 9-2) -->
+          <div class="bg-peach/65 border border-orange-300 rounded-xl p-2.5 space-y-2">
+            <div class="font-display text-xs font-bold text-burnt">3. Perbandingan Fotosintesis vs Respirasi Aerobik</div>
+            <div class="overflow-x-auto rounded-lg border border-amber-300 bg-white">
+              <table class="w-full text-[10.5px] text-left border-collapse">
+                <thead>
+                  <tr class="bg-botanic text-white font-display">
+                    <th class="p-1.5 border-b border-green-800">Aspek Pembanding</th>
+                    <th class="p-1.5 border-b border-green-800">Fotosintesis</th>
+                    <th class="p-1.5 border-b border-green-800">Respirasi Aerobik</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-amber-200">
+                  <tr>
+                    <td class="p-1.5 font-bold bg-amberlight/50">Jenis reaksi metabolisme</td>
+                    <td class="p-1.5 text-botanic font-bold">Anabolisme (menyusun molekul)</td>
+                    <td class="p-1.5 text-burnt font-bold">Katabolisme (memecah molekul)</td>
+                  </tr>
+                  <tr>
+                    <td class="p-1.5 font-bold bg-amberlight/50">Bahan baku (Reaktan)</td>
+                    <td class="p-1.5">CO₂, H₂O (dan energi cahaya)</td>
+                    <td class="p-1.5">C₆H₁₂O₆ (glukosa), O₂</td>
+                  </tr>
+                  <tr>
+                    <td class="p-1.5 font-bold bg-amberlight/50">Produk akhir</td>
+                    <td class="p-1.5">C₆H₁₂O₆, O₂</td>
+                    <td class="p-1.5">CO₂, H₂O (dan energi ATP)</td>
+                  </tr>
+                  <tr>
+                    <td class="p-1.5 font-bold bg-amberlight/50">Sel yang melakukan</td>
+                    <td class="p-1.5">Sel berklorofil (tumbuhan, alga, beberapa bakteri)</td>
+                    <td class="p-1.5">Setiap sel yang aktif bermetabolisme</td>
+                  </tr>
+                  <tr>
+                    <td class="p-1.5 font-bold bg-amberlight/50">Lokasi (sel eukariotik)</td>
+                    <td class="p-1.5">Kloroplas</td>
+                    <td class="p-1.5">Sitosol (glikolisis); Mitokondria</td>
+                  </tr>
+                  <tr>
+                    <td class="p-1.5 font-bold bg-amberlight/50">Produksi ATP</td>
+                    <td class="p-1.5">Fotofosforilasi (proses kemiosmotik)</td>
+                    <td class="p-1.5">Fosforilasi tingkat substrat &amp; fosforilasi oksidatif (kemiosmotik)</td>
+                  </tr>
+                  <tr>
+                    <td class="p-1.5 font-bold bg-amberlight/50">Pembawa elektron utama</td>
+                    <td class="p-1.5">NADP⁺ direduksi menjadi <strong>NADPH*</strong></td>
+                    <td class="p-1.5">NAD⁺ direduksi menjadi <strong>NADH*</strong></td>
+                  </tr>
+                  <tr>
+                    <td class="p-1.5 font-bold bg-amberlight/50">Lokasi rantai transpor elektron</td>
+                    <td class="p-1.5">Membran tilakoid</td>
+                    <td class="p-1.5">Membran dalam mitokondria (krista)</td>
+                  </tr>
+                  <tr>
+                    <td class="p-1.5 font-bold bg-amberlight/50">Sumber elektron RTE</td>
+                    <td class="p-1.5">Aliran nonsiklik: <strong>H₂O</strong> (fotolisis menghasilkan e⁻, H⁺, dan O₂)</td>
+                    <td class="p-1.5">Sumber langsung: NADH, FADH₂; Sumber utama: glukosa/karbohidrat</td>
+                  </tr>
+                  <tr>
+                    <td class="p-1.5 font-bold bg-amberlight/50">Akseptor elektron terakhir</td>
+                    <td class="p-1.5">Aliran nonsiklik: <strong>NADP⁺</strong> (direduksi menjadi NADPH)</td>
+                    <td class="p-1.5"><strong>O₂</strong> (direduksi membentuk H₂O)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="text-[10px] text-stone-700 leading-snug">
+              <em>*Catatan:</em> <strong>NADPH</strong> dan <strong>NADH</strong> adalah pembawa hidrogen/elektron yang sangat mirip (hanya berbeda satu gugus fosfat), namun NADPH berperan pada enzim jalur anabolik (fotosintesis) sedangkan NADH pada jalur katabolik (respirasi seluler).
+            </p>
+          </div>
+        `;
+        bottom.innerHTML = `
+          <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-md bg-mint text-botanic font-display font-semibold">Ringkasan Energi</span> <strong>Energi Cahaya → ATP &amp; NADPH (Tilakoid) → Karbohidrat C₆H₁₂O₆ (Stroma)</strong></div>
+          <div class="text-burnt font-bold">Fotosintesis (Anabolisme) ↔ Respirasi Aerobik (Katabolisme)</div>
+        `;
+      } else if (sub === '1A') {
         const nm = APP_STATE.p1A.wavelength;
         const abs = Math.round(chlorophyllAbsorption(nm) * 100);
         tag.textContent = 'Cahaya & Pigmen';
@@ -2651,23 +3121,34 @@
         const isNC = APP_STATE.p1B.pathway === 'noncyclic';
         tag.textContent = isNC ? 'Jalur Nonsiklik' : 'Jalur Siklik';
         panel.innerHTML = `
-          <h3 class="font-display text-sm font-bold text-burnt">Reaksi Terang &amp; Kemiosmosis</h3>
-          <p>Berlangsung pada <strong>membran tilakoid (amber-emas)</strong> untuk mengubah energi cahaya menjadi <strong>ATP</strong> dan <strong>NADPH</strong>.</p>
-          ${isNC ? `
-            <div class="bg-peach/80 border border-orange-300 rounded-xl p-2.5 space-y-1">
-              <div class="font-display font-bold text-burnt">Aliran Nonsiklik (PS II &amp; PS I)</div>
-              <p><strong>PS II (hijau zamrud)</strong> memecah air (fotolisis H₂O) melepas <strong>O₂ (biru langit)</strong> dan elektron kuning menuju <strong>Sitokrom (magenta)</strong> lalu <strong>PS I (toska)</strong> hingga membentuk <strong>NADPH</strong>.</p>
-            </div>
-          ` : `
-            <div class="bg-mint/80 border border-green-400 rounded-xl p-2.5 space-y-1">
-              <div class="font-display font-bold text-botanic">Aliran Siklik (Hanya PS I)</div>
-              <p>Elektron dari <strong>PS I (P700)</strong> berputar kembali ke kompleks sitokrom untuk memompa <strong>H⁺ (merah-oranye)</strong> ke lumen. Hanya menghasilkan <strong>ATP</strong> (tanpa O₂ &amp; tanpa NADPH).</p>
-            </div>
-          `}
-          <ul class="list-disc pl-4 space-y-1">
-            <li><strong>Gradien Proton:</strong> Lumen tilakoid asam (pH ~5) dibanding stroma (pH ~8).</li>
-            <li><strong>Kemiosmosis:</strong> Aliran H⁺ memutar turbin <strong>ATP Sintase (emas-jingga)</strong> mensintesis ATP.</li>
-          </ul>
+          <h3 class="font-display text-sm font-bold text-burnt">Mekanisme Detail Reaksi Terang &amp; Kemiosmosis</h3>
+          <p>Reaksi terang terjadi di <strong>membran tilakoid</strong> dan melibatkan dua unit penangkap cahaya (<strong>Fotosistem II</strong> dan <strong>Fotosistem I</strong>) yang bekerja berurutan untuk mengonversi energi foton menjadi energi kimia (<strong>ATP</strong> dan <strong>NADPH</strong>).</p>
+
+          <div class="bg-amberlight/75 border border-amber-300 rounded-xl p-2.5 space-y-1.5">
+            <div class="font-display text-xs font-bold text-bark">1. Struktur Fotosistem &amp; Eksitasi Elektron</div>
+            <p class="text-[11px]">Setiap fotosistem tersusun atas <strong>kompleks antena</strong> (ratusan molekul klorofil <em>a</em>, klorofil <em>b</em>, dan karotenoid) yang mengelilingi <strong>pusat reaksi</strong>. Foton yang diserap memindahkan energi antar-pigmen hingga mengeksitasi elektron pada klorofil pusat reaksi ke tingkat energi lebih tinggi, lalu ditangkap oleh <em>akseptor elektron primer</em>.</p>
+          </div>
+
+          <div class="bg-peach/80 border border-orange-300 rounded-xl p-2.5 space-y-1.5">
+            <div class="font-display text-xs font-bold text-burnt">2. Aliran Elektron Nonsiklik (Skema-Z)</div>
+            <ol class="list-decimal pl-4 space-y-1 text-[11px]">
+              <li><strong>Fotosistem II (P680):</strong> Menyerap cahaya maksimal pada 680 nm. Setelah melepas elektron tereksitasi ke akseptor primer, P680 menjadi pengoksidasi sangat kuat (P680⁺).</li>
+              <li><strong>Fotolisis Air (Pemecahan H₂O):</strong> Enzim pemecah air di sisi lumen memecah 2 H₂O → <strong>4 H⁺ + 4 e⁻ + O₂</strong>. Elektron menggantikan elektron P680 yang hilang, proton (H⁺) menambah gradien di lumen, dan gas <strong>O₂</strong> dilepaskan ke atmosfer.</li>
+              <li><strong>Rantai Transpor Elektron I (PQ → Sitokrom b₆f → PC):</strong> Elektron mengalir dari <em>Plastokuinon (PQ)</em> ke kompleks <em>Sitokrom b₆f</em> lalu ke <em>Plastosianin (PC)</em>. Energi yang dilepas dipakai sitokrom memompa ion <strong>H⁺ dari stroma ke lumen tilakoid</strong>.</li>
+              <li><strong>Fotosistem I (P700):</strong> Menyerap cahaya 700 nm, mengeksitasi elektronnya ke akseptor primer, lalu kekosongan elektronnya diisi oleh elektron dari Plastosianin.</li>
+              <li><strong>Pembentukan NADPH (Fd &amp; FNR):</strong> Elektron dari PS I diteruskan ke <em>Ferredoksin (Fd)</em>. Enzim <em>NADP⁺ reduktase (FNR)</em> mentransfer 2 elektron dan 1 H⁺ dari stroma ke NADP⁺: <strong>NADP⁺ + 2 e⁻ + H⁺ → NADPH</strong>.</li>
+            </ol>
+          </div>
+
+          <div class="bg-mint/80 border border-green-400 rounded-xl p-2.5 space-y-1.5">
+            <div class="font-display text-xs font-bold text-botanic">3. Aliran Elektron Siklik (Hanya Fotosistem I)</div>
+            <p class="text-[11px]">Dalam kondisi tertentu (misalnya saat rasio NADPH/NADP⁺ tinggi atau kebutuhan ATP meningkat untuk Siklus Calvin/jalur C4), elektron tereksitasi dari <strong>P700 (PS I)</strong> dialihkan dari Ferredoksin kembali ke <strong>kompleks Sitokrom b₆f</strong> dan Plastosianin. Aliran memutar ini tetap memompa H⁺ untuk menghasilkan <strong>ATP tambahan</strong>, tetapi <strong>tidak menghasilkan NADPH maupun O₂</strong>.</p>
+          </div>
+
+          <div class="bg-sky-50 border border-sky-300 rounded-xl p-2.5 space-y-1">
+            <div class="font-display text-xs font-bold text-sky-900">4. Kemiosmosis &amp; Fotofosforilasi</div>
+            <p class="text-[11px]">Akumulasi H⁺ di dalam lumen menciptakan gradien elektrokimia (<strong>gaya gerak proton</strong>): pH lumen turun hingga <strong>~5</strong> (asam), sedangkan pH stroma naik menjadi <strong>~8</strong> (basa). Proton berdifusi kembali ke stroma hanya melalui saluran rotor enzim <strong>ATP Sintase</strong>, memicu fosforilasi: <strong>ADP + Pᵢ → ATP</strong>.</p>
+          </div>
         `;
         bottom.innerHTML = `
           <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-md bg-mint text-botanic font-display font-semibold">Reaksi Terang</span> <strong>12 H₂O + 12 NADP⁺ + 18 ADP + 18 Pᵢ → 6 O₂ + 12 NADPH + 18 ATP</strong></div>
@@ -2678,34 +3159,52 @@
         tag.textContent = `Jalur ${m}`;
         if (m === 'C3') {
           panel.innerHTML = `
-            <h3 class="font-display text-sm font-bold text-burnt">Siklus Calvin (Jalur C3) di Stroma</h3>
-            <p>Menggunakan ATP &amp; NADPH untuk mengikat CO₂ menjadi glukosa melalui 3 fase berurutan:</p>
-            <ol class="list-decimal pl-4 space-y-1.5">
-              <li><strong class="text-burnt">Pengikatan CO₂:</strong> Enzim <em>Rubisco</em> mengikat 6 <strong>CO₂ (merah)</strong> ke 6 <strong>RuBP (emas)</strong> membentuk 12 <strong>PGA (biru)</strong>.</li>
-              <li><strong class="text-botanic">Reduksi Karbon:</strong> 12 PGA direduksi oleh 12 ATP &amp; 12 NADPH menjadi 12 <strong>G3P (hijau limau)</strong>. 2 G3P keluar membentuk <strong>Glukosa (oranye)</strong>.</li>
-              <li><strong class="text-botanic">Regenerasi RuBP:</strong> 10 G3P sisa disusun kembali memakai 6 ATP menjadi 6 RuBP.</li>
-            </ol>
+            <h3 class="font-display text-sm font-bold text-burnt">Mekanisme Detail Siklus Calvin (Jalur C3)</h3>
+            <p>Siklus Calvin berlangsung di <strong>stroma kloroplas</strong>. Proses ini bersifat <em>anabolik</em>: menggunakan energi kimia dari <strong>ATP</strong> dan daya reduksi dari <strong>NADPH</strong> (hasil reaksi terang) untuk mereduksi CO₂ anorganik menjadi gula berkarbon tiga (<strong>G3P</strong>).</p>
+
+            <div class="bg-peach/80 border border-orange-300 rounded-xl p-2.5 space-y-1">
+              <div class="font-display text-xs font-bold text-burnt">Fase 1: Fiksasi Karbon (Pengikatan CO₂)</div>
+              <p class="text-[11px]">Sebanyak <strong>6 molekul CO₂</strong> (1C) diikat satu per satu ke <strong>6 molekul Ribulosa 1,5-bisfosfat / RuBP</strong> (gula 5C) yang dikatalisis oleh enzim <strong>Rubisco</strong> (<em>RuBP karboksilase-oksigenase</em>, enzim paling melimpah di Bumi). Terbentuk 6 senyawa antara berkarbon 6 yang sangat tidak stabil dan langsung terbelah menjadi <strong>12 molekul 3-fosfogliserat (PGA, 3C)</strong>.</p>
+            </div>
+
+            <div class="bg-mint/80 border border-green-400 rounded-xl p-2.5 space-y-1">
+              <div class="font-display text-xs font-bold text-botanic">Fase 2: Reduksi Karbon &amp; Sintesis Gula</div>
+              <p class="text-[11px]">Setiap molekul PGA menerima gugus fosfat dari <strong>12 ATP</strong> (membentuk <em>1,3-bisfosfogliserat</em>), kemudian direduksi oleh pasangan elektron dari <strong>12 NADPH</strong> menjadi <strong>12 molekul Gliseraldehida 3-fosfat (G3P, 3C)</strong>.</p>
+              <p class="text-[11px]"><strong>Neraca Bersih Gula:</strong> Dari 12 G3P yang terbentuk, hanya <strong>2 molekul G3P</strong> keluar dari siklus sebagai bahan baku penyusun <strong>1 molekul Glukosa (C₆H₁₂O₆)</strong>, sukrosa, atau amilum.</p>
+            </div>
+
+            <div class="bg-amberlight/80 border border-amber-300 rounded-xl p-2.5 space-y-1">
+              <div class="font-display text-xs font-bold text-bark">Fase 3: Regenerasi Akseptor CO₂ (RuBP)</div>
+              <p class="text-[11px]">Sebanyak <strong>10 molekul G3P</strong> yang tersisa (total 30 atom karbon) ditata ulang melalui serangkaian reaksi enzimatik kompleks yang menghabiskan <strong>6 ATP tambahan</strong> untuk membentuk kembali <strong>6 molekul RuBP</strong> (30 atom karbon), sehingga siklus siap mengikat CO₂ berikutnya.</p>
+            </div>
+
+            <div class="bg-sky-50 border border-sky-300 rounded-xl p-2 text-[11px]">
+              <strong>Total Biaya Energi untuk 1 Glukosa (6 CO₂):</strong><br/>
+              Membutuhkan <strong>18 ATP</strong> (12 di Fase Reduksi + 6 di Fase Regenerasi) dan <strong>12 NADPH</strong>.
+            </div>
           `;
         } else if (m === 'C4') {
           panel.innerHTML = `
-            <h3 class="font-display text-sm font-bold text-burnt">Jalur C4 (Pemisahan Ruang)</h3>
-            <p>Adaptasi tumbuhan iklim panas (jagung, tebu) untuk meminimalkan <strong>fotorespirasi</strong>:</p>
-            <ul class="list-disc pl-4 space-y-1">
-              <li><strong class="text-botanic">Sel Mesofil (Hijau):</strong> Enzim <em>PEP karboksilase</em> mengikat CO₂ menjadi <strong>Malat (4C, oranye)</strong>.</li>
-              <li><strong class="text-burnt">Sel Seludang Pembuluh (Kuning):</strong> Malat melepas CO₂ berkonsentrasi tinggi bagi Rubisco untuk menjalankan Siklus Calvin, lalu <strong>Piruvat (3C, biru)</strong> kembali ke mesofil.</li>
+            <h3 class="font-display text-sm font-bold text-burnt">Jalur C4 (Pemisahan Ruang Anatomis)</h3>
+            <p>Pada cuaca panas dan kering, tumbuhan C3 menutup stomata sehingga kadar O₂ meningkat dan <strong>Rubisco</strong> salah mengikat O₂ (<em>fotorespirasi</em> yang membuang energi tanpa menghasilkan ATP/gula). Tumbuhan <strong>C4</strong> (jagung, tebu, sorgum) mengatasinya dengan anatomi daun <em>Kranz</em>:</p>
+            <ul class="list-disc pl-4 space-y-1.5 text-[11px]">
+              <li><strong class="text-botanic">1. Sel Mesofil (Luar):</strong> Enzim <strong>PEP karboksilase</strong> (memiliki afinitas tinggi terhadap CO₂ dan tidak dapat mengikat O₂) mengikat CO₂ ke <em>fosfoenolpiruvat (PEP, 3C)</em> menjadi oksaloasetat lalu direduksi menjadi <strong>Malat (4C)</strong>.</li>
+              <li><strong class="text-burnt">2. Sel Seludang Pembuluh (Dalam):</strong> Malat ditranspor melalui plasmodesmata ke sel seludang pembuluh yang kedap udara, lalu dipecah melepas <strong>CO₂ berkonsentrasi tinggi</strong> dan <strong>Piruvat (3C)</strong>.</li>
+              <li><strong class="text-sky-800">3. Siklus Calvin Terlindungi:</strong> Konsentrasi CO₂ yang tinggi menekan fotorespirasi sehingga Rubisco bekerja optimal. Piruvat kembali ke mesofil dan diubah menjadi PEP memakai ATP.</li>
             </ul>
           `;
         } else {
           const isN = APP_STATE.p1C.camTime === 'night';
           panel.innerHTML = `
             <h3 class="font-display text-sm font-bold text-burnt">Jalur CAM (Pemisahan Waktu)</h3>
-            <p>Adaptasi kaktus &amp; sukulen gurun untuk menghemat penguapan air:</p>
-            <div class="bg-peach/80 border border-orange-300 rounded-xl p-2.5">
+            <p>Tumbuhan sukulen gurun (kaktus, nanas, agave) menerapkan <em>Crassulacean Acid Metabolism (CAM)</em> untuk menekan transpirasi air ekstrem di gurun:</p>
+            <div class="bg-peach/80 border border-orange-300 rounded-xl p-2.5 space-y-1 text-[11px]">
               <strong>${isN ? '🌙 Malam Hari (Stomata Terbuka):' : '☀️ Siang Hari (Stomata Tertutup):'}</strong><br/>
               ${isN
-                ? 'CO₂ masuk melalui stomata terbuka, diikat menjadi asam malat, lalu disimpan sementara di <strong>vakuola (biru)</strong>.'
-                : 'Stomata menutup rapat menahan air. Asam malat keluar dari vakuola dan melepas CO₂ menuju <strong>kloroplas (hijau)</strong> untuk Siklus Calvin.'}
+                ? 'Suhu gurun menurun sehingga stomata membuka. CO₂ masuk dan difiksasi oleh <strong>PEP karboksilase</strong> menjadi <strong>asam malat (4C)</strong>, lalu ditimbun di dalam <strong>vakuola besar</strong> sel mesofil hingga pagi.'
+                : 'Stomata menutup rapat mencegah kehilangan air. Cahaya matahari menggerakkan reaksi terang (menghasilkan ATP &amp; NADPH), sementara asam malat keluar dari vakuola dan mengalami dekarboksilasi melepas <strong>CO₂</strong> ke <strong>kloroplas</strong> untuk Siklus Calvin.'}
             </div>
+            <p class="text-[11px] text-stone-700">Berbeda dengan C4 yang memisahkan reaksi dalam <strong>2 sel berbeda (ruang)</strong>, tumbuhan CAM melakukan kedua tahap di dalam <strong>sel yang sama pada waktu berbeda (malam vs siang)</strong>.</p>
           `;
         }
         bottom.innerHTML = `
@@ -2807,7 +3306,8 @@
        ========================================================================= */
     function loadActiveScene() {
       const sub = APP_STATE.submenu;
-      if (sub === '1A') buildScene1A();
+      if (sub === '1O') buildScene1O();
+      else if (sub === '1A') buildScene1A();
       else if (sub === '1B') buildScene1B();
       else if (sub === '1C') buildScene1C();
       else if (sub === '2A') buildScene2A();
@@ -2879,6 +3379,7 @@
       if (barEl) barEl.style.width = `${absPct}%`;
       renderRightConceptAndBottomBar();
     }
+    function set1OFocus(f) { APP_STATE.p1O.focusView = f; loadActiveScene(); }
     function toggle1ACutaway() { APP_STATE.p1A.cutaway = !APP_STATE.p1A.cutaway; loadActiveScene(); }
 
     function set1BPathway(p) { APP_STATE.p1B.pathway = p; renderLeftControls(); renderRightConceptAndBottomBar(); }
